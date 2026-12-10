@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ruta Express · Excuartel ↔ Cojutepeque</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            waze: {
+              bg: '#0b1120',
+              panel: '#11192e',
+              card: '#18233c',
+              border: '#243354',
+              cyan: '#00e5ff',
+              blue: '#0284c7',
+              navy: '#0c2340',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet Maps CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #243354;
+      border-radius: 9999px;
+    }
+
+    /* Leaflet Dark Waze Customization */
+    .leaflet-container {
+      background: #091322 !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+    .waze-night-tiles .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(190deg) brightness(86%) contrast(108%) saturate(135%);
+    }
+    .waze-day-tiles .leaflet-tile-pane {
+      filter: brightness(98%) contrast(104%) saturate(110%);
+    }
+    .waze-sat-tiles .leaflet-tile-pane {
+      filter: brightness(92%) contrast(108%);
+    }
+    .leaflet-control-attribution {
+      background: rgba(11, 17, 32, 0.75) !important;
+      color: #64748b !important;
+      font-size: 10px !important;
+      border-top-left-radius: 8px;
+    }
+    .leaflet-control-attribution a {
+      color: #38bdf8 !important;
+    }
+    .leaflet-control-zoom {
+      border: 1px solid #243354 !important;
+      border-radius: 12px !important;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+    }
+    .leaflet-control-zoom a {
+      background: #11192e !important;
+      color: #f8fafc !important;
+      border-bottom: 1px solid #243354 !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: #1e293b !important;
+      color: #00e5ff !important;
+    }
+
+    /* Glowing Waze Neon Cyan Route */
+    .waze-route-glow {
+      filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.85));
+    }
+
+    /* Life360 + Waze Vehicle Bubble */
+    .life360-marker {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .life360-pulse {
+      position: absolute;
+      top: -4px;
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: rgba(0, 229, 255, 0.28);
+      animation: pulseRing 2.2s infinite ease-out;
+      pointer-events: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Waze Highway Street Pill */
+    .waze-road-pill {
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 2px solid #7dd3fc;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-dark {
+      background: rgba(17, 25, 46, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+
+    /* Safe bottom padding for mobile nav */
+    .pb-safe {
+      padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 74px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- TOP ENTERPRISE HEADER -->
+  <header id="appHeader" class="hidden sticky top-0 z-40 glass-dark border-b border-slate-800/80 px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-6 4h4M5 17h14a2 2 0 002-2V7a3 3 0 00-3-3H6a3 3 0 00-3 3v8a2 2 0 002 2zm1 0v2a1 1 0 001 1h1a1 1 0 001-1v-2m6 0v2a1 1 0 001 1h1a1 1 0 001-1v-2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-sm sm:text-base tracking-tight text-white leading-none">
+              Ruta Express
+            </h1>
+            <span id="headerRoleBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              SV · CA-1
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 font-medium mt-0.5">
+            Ex-Cuartel (SS) ↔ Cojutepeque
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs (Filtered by Role) -->
+      <nav id="desktopNav" class="hidden md:flex items-center bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
+        <button onclick="switchTab('despacho')" data-tab="despacho" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-cyan-500 text-slate-950 shadow-md">
+          <span>🗺️</span> Mapa en Vivo
+        </button>
+        <button onclick="switchTab('piloto')" data-tab="piloto" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white">
+          <span>🚐</span> Piloto
+        </button>
+        <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white">
+          <span>🛡️</span> Admin
+        </button>
+      </nav>
+
+      <!-- Live Connection, Clock & Logout -->
+      <div class="flex items-center gap-2">
+        <div id="syncBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-semibold">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="syncText" class="text-slate-300">En Vivo</span>
+        </div>
+        <div class="hidden lg:flex flex-col items-end bg-slate-900/90 px-3 py-1 rounded-xl border border-slate-800">
+          <span id="liveClock" class="text-xs font-mono font-bold text-cyan-400">--:--:--</span>
+          <span class="text-[9px] text-slate-400 uppercase tracking-wider">El Salvador</span>
+        </div>
+        <button onclick="logoutRole()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+          Cambiar Rol / Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed top-16 right-3 sm:right-6 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ROLE-BASED ACCESS CODE LOGIN GATE (ENTRY SCREEN)                      -->
+  <!-- ===================================================================== -->
+  <section id="loginGate" class="flex-1 flex items-center justify-center px-4 py-8">
+    <div class="max-w-md w-full rounded-3xl bg-waze-panel border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 mx-auto flex items-center justify-center shadow-xl shadow-cyan-500/25">
+          <svg class="w-9 h-9 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-6 4h4M5 17h14a2 2 0 002-2V7a3 3 0 00-3-3H6a3 3 0 00-3 3v8a2 2 0 002 2zm1 0v2a1 1 0 001 1h1a1 1 0 001-1v-2m6 0v2a1 1 0 001 1h1a1 1 0 001-1v-2" />
+          </svg>
+        </div>
+        <h1 class="font-display font-extrabold text-2xl text-white tracking-tight">
+          Ruta Express SV
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Ex-Cuartel (San Salvador) ↔ Cojutepeque · Control en Vivo
+        </p>
+      </div>
+
+      <form onsubmit="handleAccessCodeLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 text-center">
+            Ingresá tu Código de Acceso
+          </label>
+          <input
+            type="text"
+            id="loginCodeInput"
+            required
+            autocomplete="off"
+            placeholder="Ej: M-01, DESPACHO, PASAJERO..."
+            class="w-full bg-slate-950 border-2 border-slate-700 focus:border-cyan-400 rounded-2xl px-4 py-3.5 text-center font-mono font-extrabold text-lg text-white uppercase tracking-widest focus:outline-none transition"
+          />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-display font-extrabold text-sm sm:text-base shadow-xl shadow-cyan-500/20 transition transform active:scale-[0.99]">
+          Ingresar a la Aplicación →
+        </button>
+      </form>
+
+      <!-- Quick Access Role Pills for Immediate Testing -->
+      <div class="pt-4 border-t border-slate-800/90 space-y-2.5">
+        <p class="text-[11px] text-slate-400 text-center font-semibold">
+          Accesos directos de prueba (Editables en Admin):
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="quickLoginWith('PASAJERO')" class="p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-left transition">
+            <div class="text-xs font-extrabold text-cyan-400">🧍 Pasajero</div>
+            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Código: <span id="hintPaxCode" class="text-slate-200 font-bold">PASAJERO</span></div>
+          </button>
+          <button type="button" onclick="quickLoginWith('DESPACHO')" class="p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 text-left transition">
+            <div class="text-xs font-extrabold text-emerald-400">📡 Despacho</div>
+            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Código: <span id="hintDispCode" class="text-slate-200 font-bold">DESPACHO</span></div>
+          </button>
+          <button type="button" onclick="quickLoginWith('M-01')" class="p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-left transition">
+            <div class="text-xs font-extrabold text-amber-400">🚐 Motorista</div>
+            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Código: <span class="text-slate-200 font-bold">M-01</span></div>
+          </button>
+          <button type="button" onclick="quickLoginWith('ADMIN')" class="p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/40 text-left transition">
+            <div class="text-xs font-extrabold text-purple-400">🛡️ Administrador</div>
+            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Código: <span id="hintAdmCode" class="text-slate-200 font-bold">ADMIN-SV</span></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT WORKSPACE (HIDDEN UNTIL LOGGED IN) -->
+  <main id="appMain" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-safe md:pb-8">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: MAPA & DESPACHO (VISIBILIDAD EN VIVO WAZE + LIFE360)          -->
+    <!-- =================================================================== -->
+    <section id="view-despacho" class="tab-view space-y-4">
+      <div id="mapLayoutGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- LEFT / MAIN: WAZE NIGHT NAVIGATION + LIFE360 MAP -->
+        <div id="mapMainColumn" class="lg:col-span-8 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-waze-panel shadow-2xl relative">
+
+          <!-- Waze Top Navigation Instruction Header -->
+          <div class="bg-[#050811] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800/90 z-20">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0">
+                <svg id="wazeTurnIcon" class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 11l3-3m0 0l3 3m-3-3v8m0-13a9 9 0 110 18 9 9 0 010-18z" />
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-baseline gap-2">
+                  <span id="wazeDistNext" class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white">32 km</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" id="wazeCorridorBadge">
+                    Ruta Más Rápida · CA-1
+                  </span>
+                </div>
+                <p id="wazeCurrentStreet" class="text-xs sm:text-sm font-bold text-slate-200 truncate max-w-[230px] sm:max-w-md">
+                  14 Av. Norte · Ex-Cuartel → Cojutepeque
+                </p>
+              </div>
+            </div>
+
+            <!-- Route Direction Selector -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="setWazeCorridor('EX_TO_COJ')" id="btnRouteExCoj" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500 text-slate-950 transition shadow">
+                Ex-Cuartel → Cojute
+              </button>
+              <button onclick="setWazeCorridor('COJ_TO_EX')" id="btnRouteCojEx" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                Cojute → Ex-Cuartel
+              </button>
+            </div>
+          </div>
+
+          <!-- Waze Secondary "y luego" Bar -->
+          <div class="bg-[#026aa2] text-white px-4 py-1.5 flex items-center justify-between text-xs font-bold z-20 shadow-md">
+            <div class="flex items-center gap-2">
+              <span class="opacity-90">y luego</span>
+              <span class="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-md">
+                ↱ <span id="wazeNextStreet">Bulevar del Ejército / CA-1 Panamericana</span>
+              </span>
+            </div>
+            <span id="activeUnitsBadge" class="text-[11px] bg-black/30 px-2.5 py-0.5 rounded-full">
+              0 unidades en vivo
+            </span>
+          </div>
+
+          <!-- MAP CANVAS WRAPPER -->
+          <div class="relative w-full h-[460px] sm:h-[530px]">
+            <div id="fleetMap" class="w-full h-full z-10 waze-night-tiles"></div>
+
+            <!-- Floating Waze Compass -->
+            <button onclick="resetNorthView()" title="Brújula / Orientar Norte" class="absolute top-3 left-3 z-20 w-10 h-10 rounded-full bg-slate-950/90 border border-slate-700 shadow-lg flex items-center justify-center hover:border-cyan-400 transition">
+              <svg class="w-5 h-5" viewBox="0 0 24 24">
+                <polygon points="12,2 16,12 12,10 8,12" fill="#ef4444" />
+                <polygon points="12,22 16,12 12,14 8,12" fill="#cbd5e1" />
+              </svg>
+            </button>
+
+            <!-- Floating Map Layer Switcher (Noche Waze / Calles / Satélite) -->
+            <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1 bg-slate-950/90 border border-slate-700/90 p-1 rounded-2xl shadow-xl">
+              <button onclick="setMapStyle('NIGHT')" id="btnStyleNight" class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-cyan-500 text-slate-950 transition">
+                🌙 Noche Waze
+              </button>
+              <button onclick="setMapStyle('DAY')" id="btnStyleDay" class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-slate-300 hover:text-white transition">
+                ☀️ Calles
+              </button>
+              <button onclick="setMapStyle('SAT')" id="btnStyleSat" class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-slate-300 hover:text-white transition">
+                🛰️ Satélite
+              </button>
+            </div>
+
+            <!-- Floating Waze Report Alert Button (Hidden for Passengers) -->
+            <div id="wazeReportWrapper" class="absolute bottom-16 right-3 z-20 flex flex-col items-end gap-2">
+              <div id="wazeReportMenu" class="hidden flex-col gap-1.5 bg-slate-950/95 border border-slate-700 p-2 rounded-2xl shadow-2xl">
+                <span class="text-[10px] font-bold text-slate-400 px-2 uppercase">Reportar en vía</span>
+                <button onclick="addWazeAlert('Tráfico Pesado', '🚗')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold text-left">
+                  <span>🚗</span> Tráfico Pesado
+                </button>
+                <button onclick="addWazeAlert('Retén / Control', '🚓')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold text-left">
+                  <span>🚓</span> Retén / Control
+                </button>
+                <button onclick="addWazeAlert('Accidente en Vía', '⚠️')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold text-left">
+                  <span>⚠️</span> Accidente en Vía
+                </button>
+                <button onclick="addWazeAlert('Unidad en Meta', '🏁')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold text-left">
+                  <span>🏁</span> Unidad en Meta
+                </button>
+              </div>
+
+              <button onclick="toggleWazeReportMenu()" class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-400 to-amber-600 text-slate-950 font-extrabold shadow-xl shadow-orange-500/30 flex items-center justify-center border-2 border-white/80 hover:scale-105 transition" title="Reportar alerta en carretera">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Life360 Floating Active Vehicles Strip -->
+            <div id="life360Strip" class="absolute top-3 left-16 right-14 z-20 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              <!-- Populated dynamically when pilots go live -->
+            </div>
+          </div>
+
+          <!-- Waze Bottom Telemetry & Overview Bar -->
+          <div class="bg-[#080d1a] border-t border-slate-800 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 z-20">
+            <button onclick="recenterFocusedUnit()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-cyan-400 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Re-centrar</span>
+            </button>
+
+            <div class="text-center">
+              <div id="wazeBottomEta" class="font-display font-extrabold text-sm sm:text-base text-white">
+                43 min • 32 km
+              </div>
+              <div id="wazeBottomSubtitle" class="text-[10px] text-slate-400">
+                Ruta más rápida · Carretera Panamericana
+              </div>
+            </div>
+
+            <button onclick="overviewElSalvador()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition">
+              Vista El Salvador
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: CONTROL DE META (COLA AUTOMÁTICA DE SALIDA) -->
+        <div id="dispatchSideColumn" class="lg:col-span-4 flex flex-col gap-4">
+
+          <!-- Terminal Ex-Cuartel Queue Card -->
+          <div class="rounded-3xl bg-waze-panel border border-slate-800 p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                <h2 class="font-display font-extrabold text-sm text-white">Meta en ex-cuartel</h2>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">
+                Orden de Llegada
+              </span>
+            </div>
+            <div id="metaQueueExcuartel" class="space-y-2.5">
+              <!-- Empty state rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Terminal Cojutepeque Queue Card -->
+          <div class="rounded-3xl bg-waze-panel border border-slate-800 p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h2 class="font-display font-extrabold text-sm text-white">Meta en cojutepeque</h2>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                Orden de Llegada
+              </span>
+            </div>
+            <div id="metaQueueCojute" class="space-y-2.5">
+              <!-- Empty state rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Active Units Live Monitor -->
+          <div class="rounded-3xl bg-waze-panel border border-slate-800 p-4 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-extrabold text-sm text-white">Unidades en el 20 (En Vivo)</h2>
+              <span id="liveFleetCount" class="text-xs font-bold text-cyan-400">0</span>
+            </div>
+            <div id="dispatchLiveList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PILOTO (REGISTRO DE EQUIPO, RUTA WAZE Y METAS)               -->
+    <!-- =================================================================== -->
+    <section id="view-piloto" class="tab-view hidden max-w-2xl mx-auto space-y-4">
+
+      <!-- DRIVER REGISTRATION CARD (Shown when no active driver session) -->
+      <div id="driverRegisterCard" class="rounded-3xl bg-waze-panel border border-slate-800 p-5 sm:p-7 shadow-2xl space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span id="driverCodeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-2">
+              🚐 Control de Flota · Ingreso Piloto
+            </span>
+            <h2 class="font-display font-extrabold text-xl sm:text-2xl text-white">
+              Activar Unidad en Ruta
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Completá los datos de tu equipo para aparecer en el mapa en tiempo real.
+            </p>
+          </div>
+        </div>
+
+        <form id="driverForm" onsubmit="handleDriverRegister(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 1. Número de Equipo -->
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">1. Número de Equipo *</label>
+              <input type="text" id="drvTeam" required placeholder="Ej: Equipo 5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <!-- 2. Nombre o Apodo -->
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">2. Nombre o Apodo del Piloto *</label>
+              <input type="text" id="drvName" required placeholder="Ej: Winnie" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <!-- 3. Tipo y Modelo de Microbús -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">3. Tipo y Modelo de Microbús *</label>
+            <input type="text" id="drvVehicle" required placeholder="Ej: Nissan Urvan 2023 color gris techo alto" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-400" />
+          </div>
+
+          <!-- 4. Cantidad de Asientos -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">4. Cantidad de Asientos del Microbús *</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setSeatPreset(14)" class="seat-preset px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 transition">14</button>
+              <button type="button" onclick="setSeatPreset(15)" class="seat-preset px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-xs font-bold text-cyan-300 transition">15</button>
+              <button type="button" onclick="setSeatPreset(16)" class="seat-preset px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 transition">16</button>
+              <button type="button" onclick="setSeatPreset(18)" class="seat-preset px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 transition">18</button>
+              <button type="button" onclick="setSeatPreset(22)" class="seat-preset px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 transition">22</button>
+              <input type="number" id="drvSeats" min="4" max="60" value="15" required class="w-24 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white text-center focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <!-- 5. Fotografía del Microbús (Cámara, Galería y Archivos) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">5. Fotografía del Microbús *</label>
+            <div class="bg-slate-900 border border-dashed border-slate-700 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center shrink-0">
+                  <img id="drvPhotoPreview" src="" alt="Vista previa" class="hidden w-full h-full object-cover" />
+                  <span id="drvPhotoPlaceholder" class="text-2xl">🚐</span>
+                </div>
+                <div class="text-xs text-slate-300">
+                  <p class="font-bold text-white">Seleccioná cómo subir la foto:</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Podés tomarla directo con la cámara, elegir de tu galería o explorar tus archivos.</p>
+                </div>
+              </div>
+
+              <!-- 3 Explicit Inputs: Camera, Gallery, Files -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs font-extrabold text-cyan-300 cursor-pointer transition">
+                  <span>📷</span>
+                  <span>Cámara</span>
+                  <input type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event, 'drv')" class="hidden" />
+                </label>
+
+                <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-extrabold text-emerald-300 cursor-pointer transition">
+                  <span>🖼️</span>
+                  <span>Galería</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onchange="handlePhotoUpload(event, 'drv')" class="hidden" />
+                </label>
+
+                <label class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-slate-200 cursor-pointer transition">
+                  <span>📁</span>
+                  <span>Archivos</span>
+                  <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onchange="handlePhotoUpload(event, 'drv')" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-display font-extrabold text-sm sm:text-base shadow-xl shadow-cyan-500/20 transition transform active:scale-[0.99]">
+            Registrar Equipo y Continuar →
+          </button>
+        </form>
+      </div>
+
+      <!-- DRIVER OPERATIONAL CONSOLE (Shown once registered) -->
+      <div id="driverActiveConsole" class="hidden space-y-4">
+        <!-- Unit Profile Header -->
+        <div class="rounded-3xl bg-waze-panel border border-slate-800 p-4 sm:p-5 shadow-xl flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <img id="consolePhoto" src="" alt="Unidad" class="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-400 shadow-md" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="consoleTeam" class="px-2.5 py-0.5 rounded-lg bg-cyan-500 text-slate-950 font-display font-extrabold text-xs">
+                  Equipo
+                </span>
+                <span id="consoleStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300">
+                  En espera de 20
+                </span>
+              </div>
+              <h3 id="consoleName" class="font-display font-extrabold text-base sm:text-lg text-white mt-1">Piloto</h3>
+              <p id="consoleVehicle" class="text-xs text-slate-400">Microbús</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <div id="consoleSeatsBadge" class="font-display font-extrabold text-lg text-emerald-400">15</div>
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Asientos</div>
+          </div>
+        </div>
+
+        <!-- DIRECTIONAL ROUTE BUTTONS (FASTEST WAZE ROUTE TO DESTINATION) -->
+        <div class="rounded-3xl bg-waze-panel border border-cyan-500/30 p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-extrabold text-sm text-white">Seleccionar Destino (Ruta Más Rápida)</h4>
+            <span id="driverRouteEtaTag" class="text-[11px] font-mono font-bold text-cyan-400">43 min • 32 km</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="btnDirExToCoj" onclick="selectDriverDestination('EX_TO_COJ')" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-cyan-500/20 border-2 border-slate-700 hover:border-cyan-400 text-white font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+              <span>➡️</span>
+              <span>Voy de Ex-Cuartel a Cojutepeque</span>
+            </button>
+            <button id="btnDirCojToEx" onclick="selectDriverDestination('COJ_TO_EX')" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-emerald-500/20 border-2 border-slate-700 hover:border-emerald-400 text-white font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+              <span>⬅️</span>
+              <span>Voy de Cojutepeque a Ex-Cuartel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PRIMARY ACTION: "YA EN EL 20" (LIVE GPS) -->
+        <div class="rounded-3xl bg-gradient-to-br from-slate-900 to-[#0d1d36] border border-cyan-500/30 p-5 shadow-2xl space-y-3">
+          <button id="btnYaEnEl20" onclick="activateLiveGps()" class="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-display font-extrabold text-base sm:text-lg shadow-xl shadow-emerald-500/25 flex items-center justify-center gap-2.5 transition transform active:scale-[0.99]">
+            <span>📍</span>
+            <span id="btnYaEnEl20Text">Ya en el 20 (Compartir GPS en Vivo)</span>
+          </button>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 pt-1">
+            <span id="gpsTelemetryText" class="font-mono text-[11px] text-cyan-300">GPS listo para transmitir</span>
+            <button type="button" onclick="openGpsHelperModal()" class="text-amber-400 hover:text-amber-300 font-bold underline">
+              ¿Problemas con GPS? / Modo Prueba
+            </button>
+          </div>
+
+          <!-- Quick Simulation Controls for Testing Without Driving -->
+          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400 font-semibold">Simulador en carretera:</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="startSimulatedRoute('EX_TO_COJ')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 transition">
+                ▶ Ex-Cuartel → Cojute
+              </button>
+              <button type="button" onclick="startSimulatedRoute('COJ_TO_EX')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 transition">
+                ▶ Cojute → Ex-Cuartel
+              </button>
+              <button type="button" id="btnStopSim" onclick="stopSimulation()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-[11px] font-bold">
+                ⏹ Detener
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OFFICIAL TERMINAL ARRIVAL ("META EN EX-CUARTEL" / "META EN COJUTEPEQUE") -->
+        <div class="rounded-3xl bg-waze-panel border border-slate-800 p-5 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-extrabold text-sm text-white">Marcar Llegada a Meta</h4>
+            <span class="text-[11px] text-slate-400">Ordena automáticamente por hora exacta</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="markAtTerminal('EXCUARTEL')" class="py-3.5 px-4 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-display font-extrabold text-sm flex items-center justify-center gap-2 transition">
+              <span>🏁</span> Meta en ex-cuartel
+            </button>
+            <button onclick="markAtTerminal('COJUTEPEQUE')" class="py-3.5 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-display font-extrabold text-sm flex items-center justify-center gap-2 transition">
+              <span>🏁</span> Meta en cojutepeque
+            </button>
+          </div>
+        </div>
+
+        <!-- CLOSE SHIFT BUTTON -->
+        <button onclick="closeDriverShift()" class="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-bold text-xs sm:text-sm transition">
+          Cerrar Turno / Salir del Mapa
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: ADMIN (GESTIÓN DE CÓDIGOS POR ROL Y AUDITORÍA)               -->
+    <!-- =================================================================== -->
+    <section id="view-admin" class="tab-view hidden max-w-5xl mx-auto space-y-4">
+
+      <!-- Fleet KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-waze-panel border border-slate-800 p-4">
+          <span class="text-[11px] font-bold text-slate-400 uppercase">Unidades Activas</span>
+          <div id="kpiActiveUnits" class="font-display font-extrabold text-2xl text-cyan-400 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl bg-waze-panel border border-slate-800 p-4">
+          <span class="text-[11px] font-bold text-slate-400 uppercase">Capacidad Total</span>
+          <div id="kpiFreeSeats" class="font-display font-extrabold text-2xl text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl bg-waze-panel border border-slate-800 p-4">
+          <span class="text-[11px] font-bold text-slate-400 uppercase">En Meta</span>
+          <div id="kpiMetaCount" class="font-display font-extrabold text-2xl text-amber-400 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl bg-waze-panel border border-slate-800 p-4">
+          <span class="text-[11px] font-bold text-slate-400 uppercase">Códigos Piloto</span>
+          <div id="kpiCodes" class="font-display font-extrabold text-2xl text-purple-400 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Role Access Codes Configuration Card -->
+      <div class="rounded-3xl bg-waze-panel border border-slate-800 p-5 shadow-xl space-y-4">
+        <div>
+          <h2 class="font-display font-extrabold text-base text-white">Códigos de Acceso Generales por Rol</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Configurá el código con el que entran los Pasajeros, Despacho y Administrador.</p>
+        </div>
+        <form onsubmit="handleSaveRoleCodes(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] font-bold text-cyan-400 mb-1">Código Pasajeros (Solo Mapa)</label>
+            <input type="text" id="cfgPaxCode" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white uppercase focus:outline-none focus:border-cyan-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-400 mb-1">Código Despacho</label>
+            <input type="text" id="cfgDispCode" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white uppercase focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-400 mb-1">Código Administrador</label>
+            <input type="text" id="cfgAdmCode" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white uppercase focus:outline-none focus:border-purple-400" />
+          </div>
+          <button type="submit" class="py-2.5 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-extrabold text-xs transition">
+            Actualizar Códigos de Rol
+          </button>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Create / Reassign Driver Code Form -->
+        <div class="lg:col-span-5 rounded-3xl bg-waze-panel border border-slate-800 p-5 shadow-xl space-y-4">
+          <div>
+            <h2 class="font-display font-extrabold text-base text-white">Crear o Reasignar Código de Motorista</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Cada motorista ingresa con su código propio. Si ya no llega, reasignalo aquí.</p>
+          </div>
+
+          <form onsubmit="handleAdminSaveCode(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Código Motorista *</label>
+                <input type="text" id="admCode" required placeholder="Ej: M-01" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Equipo *</label>
+                <input type="text" id="admTeam" required placeholder="Ej: Equipo 1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Nombre / Apodo Piloto *</label>
+              <input type="text" id="admName" required placeholder="Ej: Winnie" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Modelo Microbús *</label>
+                <input type="text" id="admVehicle" required placeholder="Nissan Urvan 2023" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-300 mb-1">Asientos *</label>
+                <input type="number" id="admSeats" required min="4" max="60" value="15" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white text-center focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">Foto de Unidad (Cámara, Galería o Archivos)</label>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-cyan-300 cursor-pointer">
+                  <span>📷 Cámara</span>
+                  <input type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event, 'adm')" class="hidden" />
+                </label>
+                <label class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-emerald-300 cursor-pointer">
+                  <span>🖼️ Galería</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" onchange="handlePhotoUpload(event, 'adm')" class="hidden" />
+                </label>
+                <label class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer">
+                  <span>📁 Archivos</span>
+                  <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp" onchange="handlePhotoUpload(event, 'adm')" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-extrabold text-xs transition">
+              Guardar / Reasignar Código Motorista
+            </button>
+          </form>
+        </div>
+
+        <!-- Registered Codes & Shift Reset -->
+        <div class="lg:col-span-7 rounded-3xl bg-waze-panel border border-slate-800 p-5 shadow-xl flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-display font-extrabold text-base text-white">Códigos de Motoristas Autorizados</h3>
+              <button onclick="openResetConfirmModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition">
+                Reiniciar Turnos del Día
+              </button>
+            </div>
+            <div id="adminCodesList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (HIDDEN FOR PASSENGERS & DISPATCH SINGLE-SCREEN ROLES) -->
+  <nav id="mobileBottomNav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-40 glass-dark border-t border-slate-800 px-2 py-1.5">
+    <div id="mobileNavGrid" class="grid grid-cols-3 gap-1">
+      <button onclick="switchTab('despacho')" data-tab="despacho" class="nav-btn-mob flex flex-col items-center justify-center py-1.5 rounded-xl text-cyan-400 bg-cyan-500/10">
+        <span class="text-base">🗺️</span>
+        <span class="text-[10px] font-bold mt-0.5">Mapa</span>
+      </button>
+      <button onclick="switchTab('piloto')" data-tab="piloto" class="nav-btn-mob flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+        <span class="text-base">🚐</span>
+        <span class="text-[10px] font-bold mt-0.5">Piloto</span>
+      </button>
+      <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn-mob flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+        <span class="text-base">🛡️</span>
+        <span class="text-[10px] font-bold mt-0.5">Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: GPS PERMISSION & SMART SETTINGS HELPER -->
+  <div id="gpsHelperModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-waze-panel border border-slate-700 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-extrabold text-base text-white">Asistente de Ubicación GPS</h3>
+        <button onclick="closeGpsHelperModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+      </div>
+      <p id="gpsModalReason" class="text-xs text-slate-300 leading-relaxed">
+        Para transmitir tu ubicación en tiempo real como en WhatsApp o Waze, tu navegador necesita permiso de ubicación.
+      </p>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs text-slate-300">
+        <div><strong class="text-cyan-400">Android (Chrome):</strong> Tocá el ícono del candado 🔒 junto a la dirección web → <em>Permisos</em> → activar <em>Ubicación</em>.</div>
+        <div><strong class="text-cyan-400">iPhone (Safari):</strong> Abrí <em>Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → Permitir</em>.</div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeGpsHelperModal(); activateLiveGps();" class="py-2.5 px-3 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xs">
+          Reintentar GPS Real
+        </button>
+        <button onclick="closeGpsHelperModal(); startSimulatedRoute('EX_TO_COJ');" class="py-2.5 px-3 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-extrabold text-xs">
+          Probar en Mapa Vivo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESET CONFIRMATION (Custom UI, never window.confirm) -->
+  <div id="resetConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-waze-panel border border-slate-700 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 class="font-display font-extrabold text-base text-white">¿Reiniciar turnos y mapa?</h3>
+      <p class="text-xs text-slate-300">
+        Se retirarán todas las unidades activas del mapa y se limpiarán las colas de Meta del turno actual. Los códigos autorizados se conservarán.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button onclick="executeShiftReset()" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold">Sí, Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE + APPLICATION ENGINE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. GEOGRAPHIC CONSTANTS: EL SALVADOR (EX-CUARTEL <-> COJUTEPEQUE CA-1)
+    // =========================================================================
+    const COORDS = {
+      EL_SALVADOR_CENTER: [13.7450, -88.9800],
+      EXCUARTEL: [13.6989, -89.1872],
+      COJUTEPEQUE: [13.7242, -88.9356],
+    };
+
+    const PANAMERICANA_WAYPOINTS = [
+      [13.6989, -89.1872], // 14 Av. Norte · Ex-Cuartel San Salvador
+      [13.7008, -89.1765], // Paseo Independencia
+      [13.7015, -89.1610], // Bulevar del Ejército Oeste
+      [13.7022, -89.1430], // Soyapango / Bulevar del Ejército
+      [13.7068, -89.1245], // Ilopango
+      [13.7135, -89.1060], // Bulevar San Bartolo
+      [13.7225, -89.0820], // Entrada San Martín
+      [13.7295, -89.0575], // CA-1 / Carretera Panamericana (San Martín)
+      [13.7320, -89.0260], // San Pedro Perulapán
+      [13.7290, -88.9920], // Santa Cruz Michapa
+      [13.7258, -88.9610], // Entrada Cojutepeque
+      [13.7242, -88.9356], // Calle El Carrizal · Cojutepeque
+    ];
+
+    const ROAD_LABELS = [
+      { name: "14 Av. Norte · Ex-Cuartel", coords: [13.6989, -89.1872] },
+      { name: "Paseo Independencia", coords: [13.7008, -89.1745] },
+      { name: "Bulevar del Ejército", coords: [13.7022, -89.1460] },
+      { name: "Bulevar San Bartolo", coords: [13.7135, -89.1060] },
+      { name: "CA-1 / Carretera Panamericana", coords: [13.7305, -89.0450] },
+      { name: "Calle El Carrizal · Cojute", coords: [13.7242, -88.9356] }
+    ];
+
+    const DEFAULT_BUS_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <rect width="120" height="120" rx="24" fill="#0f172a"/>
+        <rect x="20" y="34" width="80" height="48" rx="12" fill="#00e5ff"/>
+        <rect x="28" y="42" width="64" height="20" rx="6" fill="#082f49"/>
+        <circle cx="38" cy="86" r="10" fill="#e2e8f0"/>
+        <circle cx="82" cy="86" r="10" fill="#e2e8f0"/>
+      </svg>`
+    )}`;
+
+    // =========================================================================
+    // 2. APPLICATION STATE & ROLE ACCESS CONTROL
+    // =========================================================================
+    const state = {
+      activeRole: null,     // 'PASAJERO' | 'DESPACHO' | 'PILOTO' | 'ADMIN'
+      activeDriverCode: null,
+      roleCodes: {
+        PASAJERO: 'PASAJERO',
+        DESPACHO: 'DESPACHO',
+        ADMIN: 'ADMIN-SV'
+      },
+      units: {},       // unitId -> unit object
+      codes: {
+        'M-01': { code: 'M-01', team: 'Equipo 1', name: 'Unidad 01', vehicle: 'Microbús Ruta CA-1', seats: 15, photo: DEFAULT_BUS_SVG },
+        'M-02': { code: 'M-02', team: 'Equipo 2', name: 'Unidad 02', vehicle: 'Microbús Ruta CA-1', seats: 15, photo: DEFAULT_BUS_SVG }
+      },
+      currentDriverId: null,
+      focusedUnitId: null,
+      wazeDirection: 'EX_TO_COJ',
+      routeGeometry: [...PANAMERICANA_WAYPOINTS],
+      routeDistanceKm: 32,
+      routeDurationMin: 43,
+      drvPhotoData: DEFAULT_BUS_SVG,
+      admPhotoData: DEFAULT_BUS_SVG,
+      gpsWatchId: null,
+      simIntervalId: null,
+      firebaseReady: false,
+      user: null
+    };
+
+    let map = null;
+    let streetTileLayer = null;
+    let satelliteTileLayer = null;
+    let routeGlowLayer = null;
+    let routeCoreLayer = null;
+    let unitMarkers = {};
+    let alertMarkers = [];
+
+    let db = null;
+    let auth = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ruta-express-sv';
+
+    // =========================================================================
+    // 3. ROLE ACCESS CODE GATE & NAVIGATION VISIBILITY
+    // =========================================================================
+    window.quickLoginWith = (type) => {
+      let codeToUse = '';
+      if (type === 'PASAJERO') codeToUse = state.roleCodes.PASAJERO;
+      else if (type === 'DESPACHO') codeToUse = state.roleCodes.DESPACHO;
+      else if (type === 'ADMIN') codeToUse = state.roleCodes.ADMIN;
+      else codeToUse = Object.keys(state.codes)[0] || 'M-01';
+
+      document.getElementById('loginCodeInput').value = codeToUse;
+      processLoginCode(codeToUse);
+    };
+
+    window.handleAccessCodeLogin = (e) => {
+      e.preventDefault();
+      const rawCode = document.getElementById('loginCodeInput').value.trim().toUpperCase();
+      if (!rawCode) return;
+      processLoginCode(rawCode);
+    };
+
+    function processLoginCode(code) {
+      if (code === state.roleCodes.ADMIN.toUpperCase()) {
+        enterRoleSession('ADMIN', null);
+        showToast("🛡️ Sesión iniciada como Administrador");
+      } else if (code === state.roleCodes.DESPACHO.toUpperCase()) {
+        enterRoleSession('DESPACHO', null);
+        showToast("📡 Sesión iniciada como Despacho");
+      } else if (code === state.roleCodes.PASAJERO.toUpperCase()) {
+        enterRoleSession('PASAJERO', null);
+        showToast("🧍 Bienvenido · Vista de Mapa en Vivo para Pasajeros");
+      } else if (state.codes[code]) {
+        enterRoleSession('PILOTO', code);
+        showToast(`🚐 Bienvenido Piloto · Código ${code}`);
+      } else {
+        showToast("❌ Código no válido. Verificá con el Administrador.");
+      }
+    }
+
+    function enterRoleSession(role, driverCode) {
+      state.activeRole = role;
+      state.activeDriverCode = driverCode;
+
+      document.getElementById('loginGate').classList.add('hidden');
+      document.getElementById('appHeader').classList.remove('hidden');
+      document.getElementById('appMain').classList.remove('hidden');
+
+      const badge = document.getElementById('headerRoleBadge');
+      const desktopNav = document.getElementById('desktopNav');
+      const mobileBottomNav = document.getElementById('mobileBottomNav');
+      const mobileNavGrid = document.getElementById('mobileNavGrid');
+      const mapMainColumn = document.getElementById('mapMainColumn');
+      const dispatchSideColumn = document.getElementById('dispatchSideColumn');
+      const wazeReportWrapper = document.getElementById('wazeReportWrapper');
+
+      // Configure Role Permissions & Layout
+      if (role === 'PASAJERO') {
+        badge.textContent = '🧍 Pasajero · Solo Mapa';
+        desktopNav.classList.add('hidden');
+        mobileBottomNav.classList.add('hidden');
+        dispatchSideColumn.classList.add('hidden');
+        wazeReportWrapper.classList.add('hidden');
+        mapMainColumn.className = "lg:col-span-12 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-waze-panel shadow-2xl relative";
+        switchTab('despacho');
+      } else if (role === 'DESPACHO') {
+        badge.textContent = '📡 Despacho · Control';
+        desktopNav.classList.add('hidden');
+        mobileBottomNav.classList.add('hidden');
+        dispatchSideColumn.classList.remove('hidden');
+        wazeReportWrapper.classList.remove('hidden');
+        mapMainColumn.className = "lg:col-span-8 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-waze-panel shadow-2xl relative";
+        switchTab('despacho');
+      } else if (role === 'PILOTO') {
+        badge.textContent = `🚐 Piloto · ${driverCode}`;
+        desktopNav.classList.remove('hidden');
+        mobileBottomNav.classList.remove('hidden');
+        mobileNavGrid.className = "grid grid-cols-2 gap-1";
+        dispatchSideColumn.classList.remove('hidden');
+        wazeReportWrapper.classList.remove('hidden');
+        mapMainColumn.className = "lg:col-span-8 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-waze-panel shadow-2xl relative";
+
+        // Show only Mapa & Piloto tabs
+        document.querySelectorAll('[data-tab="admin"]').forEach((el) => el.classList.add('hidden'));
+        document.querySelectorAll('[data-tab="piloto"]').forEach((el) => el.classList.remove('hidden'));
+
+        // Pre-fill driver form from their assigned code
+        prefillDriverFromCode(driverCode);
+        switchTab('piloto');
+      } else if (role === 'ADMIN') {
+        badge.textContent = '🛡️ Administrador';
+        desktopNav.classList.remove('hidden');
+        mobileBottomNav.classList.remove('hidden');
+        mobileNavGrid.className = "grid grid-cols-3 gap-1";
+        dispatchSideColumn.classList.remove('hidden');
+        wazeReportWrapper.classList.remove('hidden');
+        mapMainColumn.className = "lg:col-span-8 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-waze-panel shadow-2xl relative";
+
+        document.querySelectorAll('[data-tab="admin"]').forEach((el) => el.classList.remove('hidden'));
+        document.querySelectorAll('[data-tab="piloto"]').forEach((el) => el.classList.remove('hidden'));
+        switchTab('admin');
+      }
+
+      if (map) {
+        setTimeout(() => map.invalidateSize(), 150);
+      }
+      renderAllViews();
+    }
+
+    window.logoutRole = () => {
+      state.activeRole = null;
+      state.activeDriverCode = null;
+      document.getElementById('appHeader').classList.add('hidden');
+      document.getElementById('appMain').classList.add('hidden');
+      document.getElementById('mobileBottomNav').classList.add('hidden');
+      document.getElementById('loginGate').classList.remove('hidden');
+      document.getElementById('loginCodeInput').value = '';
+    };
+
+    function prefillDriverFromCode(code) {
+      const cfg = state.codes[code];
+      document.getElementById('driverCodeBadge').textContent = `🚐 Código Piloto: ${code}`;
+      if (!cfg) return;
+      document.getElementById('drvTeam').value = cfg.team || '';
+      document.getElementById('drvName').value = cfg.name || '';
+      document.getElementById('drvVehicle').value = cfg.vehicle || '';
+      setSeatPreset(cfg.seats || 15);
+      if (cfg.photo) {
+        state.drvPhotoData = cfg.photo;
+        const prev = document.getElementById('drvPhotoPreview');
+        prev.src = cfg.photo;
+        prev.classList.remove('hidden');
+        document.getElementById('drvPhotoPlaceholder').classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. INITIALIZE FIREBASE (WITH GRACEFUL IN-MEMORY FALLBACK)
+    // =========================================================================
+    async function initStorage() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            state.user = user;
+            if (user) {
+              state.firebaseReady = true;
+              updateSyncStatus(true, "Sincronizado");
+              subscribeFirestoreCollections();
+            }
+          });
+        } else {
+          updateSyncStatus(true, "Modo Local Vivo");
+        }
+      } catch (err) {
+        console.warn("Storage fallback active:", err);
+        updateSyncStatus(true, "Modo Local Vivo");
+      }
+    }
+
+    function subscribeFirestoreCollections() {
+      if (!db || !state.user) return;
+
+      const unitsCol = collection(db, 'artifacts', appId, 'public', 'data', 'units');
+      onSnapshot(unitsCol, (snap) => {
+        const nextUnits = {};
+        snap.forEach((docSnap) => {
+          nextUnits[docSnap.id] = docSnap.data();
+        });
+        state.units = nextUnits;
+        renderAllViews();
+      }, (err) => console.error("Units sync error:", err));
+
+      const codesCol = collection(db, 'artifacts', appId, 'public', 'data', 'codes');
+      onSnapshot(codesCol, (snap) => {
+        if (!snap.empty) {
+          const nextCodes = {};
+          snap.forEach((docSnap) => {
+            nextCodes[docSnap.id] = docSnap.data();
+          });
+          state.codes = nextCodes;
+        }
+        renderAllViews();
+      }, (err) => console.error("Codes sync error:", err));
+
+      const settingsDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'roleCodes');
+      onSnapshot(settingsDoc, (snap) => {
+        if (snap.exists()) {
+          state.roleCodes = { ...state.roleCodes, ...snap.data() };
+          updateLoginHints();
+          renderAdminView();
+        }
+      }, (err) => console.error("Settings sync error:", err));
+    }
+
+    async function saveUnitRecord(unit) {
+      state.units[unit.id] = unit;
+      renderAllViews();
+      if (state.firebaseReady && db && state.user) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'units', unit.id), unit);
+        } catch (e) { console.error(e); }
+      }
+    }
+
+    async function removeUnitRecord(unitId) {
+      delete state.units[unitId];
+      if (unitMarkers[unitId]) {
+        map.removeLayer(unitMarkers[unitId]);
+        delete unitMarkers[unitId];
+      }
+      renderAllViews();
+      if (state.firebaseReady && db && state.user) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'units', unitId));
+        } catch (e) { console.error(e); }
+      }
+    }
+
+    async function saveCodeRecord(codeObj) {
+      state.codes[codeObj.code] = codeObj;
+      renderAllViews();
+      if (state.firebaseReady && db && state.user) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'codes', codeObj.code), codeObj);
+        } catch (e) { console.error(e); }
+      }
+    }
+
+    // =========================================================================
+    // 5. MAP ENGINE (WAZE DARK NAVIGATION + LIFE360 BUBBLES + OSRM ROUTING)
+    // =========================================================================
+    function initMap() {
+      map = L.map('fleetMap', {
+        center: COORDS.EL_SALVADOR_CENTER,
+        zoom: 10,
+        zoomControl: true
+      });
+
+      streetTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap · Ruta Express SV',
+        maxZoom: 19
+      }).addTo(map);
+
+      satelliteTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '&copy; Esri · Ruta Express SV',
+        maxZoom: 18
+      });
+
+      const terminalIcon = (label, colorClass) => L.divIcon({
+        className: 'custom-terminal-pin',
+        html: `
+          <div class="flex flex-col items-center">
+            <div class="px-2.5 py-1 rounded-xl ${colorClass} text-slate-950 font-extrabold text-[11px] shadow-lg border-2 border-white whitespace-nowrap">
+              🏁 ${label}
+            </div>
+            <div class="w-2.5 h-2.5 rotate-45 -mt-1.5 bg-white"></div>
+          </div>
+        `,
+        iconSize: [126, 36],
+        iconAnchor: [63, 32]
+      });
+
+      L.marker(COORDS.EXCUARTEL, { icon: terminalIcon('Ex-Cuartel (SS)', 'bg-cyan-400') }).addTo(map);
+      L.marker(COORDS.COJUTEPEQUE, { icon: terminalIcon('Cojutepeque', 'bg-emerald-400') }).addTo(map);
+
+      ROAD_LABELS.forEach((road) => {
+        const pillIcon = L.divIcon({
+          className: 'waze-pill-wrapper',
+          html: `<div class="waze-road-pill">${road.name}</div>`,
+          iconAnchor: [70, 12]
+        });
+        L.marker(road.coords, { icon: pillIcon, interactive: false }).addTo(map);
+      });
+
+      fetchAndDrawWazeRoute('EX_TO_COJ');
+    }
+
+    async function fetchAndDrawWazeRoute(direction) {
+      state.wazeDirection = direction;
+      const start = direction === 'EX_TO_COJ' ? COORDS.EXCUARTEL : COORDS.COJUTEPEQUE;
+      const end = direction === 'EX_TO_COJ' ? COORDS.COJUTEPEQUE : COORDS.EXCUARTEL;
+
+      const btnEx = document.getElementById('btnRouteExCoj');
+      const btnCoj = document.getElementById('btnRouteCojEx');
+      if (direction === 'EX_TO_COJ') {
+        btnEx.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500 text-slate-950 transition shadow";
+        btnCoj.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        document.getElementById('wazeCurrentStreet').textContent = "14 Av. Norte · Ex-Cuartel → Cojutepeque";
+        document.getElementById('wazeNextStreet').textContent = "Bulevar del Ejército → Cojutepeque";
+      } else {
+        btnCoj.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500 text-slate-950 transition shadow";
+        btnEx.className = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+        document.getElementById('wazeCurrentStreet').textContent = "Calle El Carrizal · Cojutepeque → Ex-Cuartel";
+        document.getElementById('wazeNextStreet').textContent = "CA-1 Panamericana → Ex-Cuartel (SS)";
+      }
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          state.routeGeometry = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+          state.routeDistanceKm = Math.max(1, Math.round(route.distance / 1000));
+          state.routeDurationMin = Math.max(5, Math.round(route.duration / 60));
+        } else {
+          throw new Error("Fallback waypoints");
+        }
+      } catch (err) {
+        state.routeGeometry = direction === 'EX_TO_COJ'
+          ? [...PANAMERICANA_WAYPOINTS]
+          : [...PANAMERICANA_WAYPOINTS].reverse();
+        state.routeDistanceKm = 32;
+        state.routeDurationMin = 43;
+      }
+
+      renderWazePolyline();
+      updateWazeTelemetryBar();
+    }
+
+    function renderWazePolyline() {
+      if (!map) return;
+      if (routeGlowLayer) map.removeLayer(routeGlowLayer);
+      if (routeCoreLayer) map.removeLayer(routeCoreLayer);
+
+      routeGlowLayer = L.polyline(state.routeGeometry, {
+        color: '#0284c7',
+        weight: 12,
+        opacity: 0.45,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(map);
+
+      routeCoreLayer = L.polyline(state.routeGeometry, {
+        color: '#00e5ff',
+        weight: 6,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round',
+        className: 'waze-route-glow'
+      }).addTo(map);
+    }
+
+    function updateWazeTelemetryBar() {
+      const label = `${state.routeDurationMin} min • ${state.routeDistanceKm} km`;
+      document.getElementById('wazeDistNext').textContent = `${state.routeDistanceKm} km`;
+      document.getElementById('wazeBottomEta').textContent = label;
+      const driverEtaTag = document.getElementById('driverRouteEtaTag');
+      if (driverEtaTag) driverEtaTag.textContent = label;
+    }
+
+    window.setWazeCorridor = (dir) => {
+      fetchAndDrawWazeRoute(dir);
+      if (map && state.routeGeometry.length) {
+        map.fitBounds(L.latLngBounds(state.routeGeometry), { padding: [45, 45] });
+      }
+    };
+
+    window.setMapStyle = (styleMode) => {
+      const mapEl = document.getElementById('fleetMap');
+      const btnNight = document.getElementById('btnStyleNight');
+      const btnDay = document.getElementById('btnStyleDay');
+      const btnSat = document.getElementById('btnStyleSat');
+
+      const activeBtnClass = "px-2.5 py-1 rounded-xl text-[10px] font-extrabold bg-cyan-500 text-slate-950 transition";
+      const inactiveBtnClass = "px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-slate-300 hover:text-white transition";
+
+      btnNight.className = styleMode === 'NIGHT' ? activeBtnClass : inactiveBtnClass;
+      btnDay.className = styleMode === 'DAY' ? activeBtnClass : inactiveBtnClass;
+      btnSat.className = styleMode === 'SAT' ? activeBtnClass : inactiveBtnClass;
+
+      mapEl.classList.remove('waze-night-tiles', 'waze-day-tiles', 'waze-sat-tiles');
+
+      if (styleMode === 'SAT') {
+        if (map.hasLayer(streetTileLayer)) map.removeLayer(streetTileLayer);
+        if (!map.hasLayer(satelliteTileLayer)) satelliteTileLayer.addTo(map);
+        mapEl.classList.add('waze-sat-tiles');
+      } else {
+        if (map.hasLayer(satelliteTileLayer)) map.removeLayer(satelliteTileLayer);
+        if (!map.hasLayer(streetTileLayer)) streetTileLayer.addTo(map);
+        mapEl.classList.add(styleMode === 'NIGHT' ? 'waze-night-tiles' : 'waze-day-tiles');
+      }
+    };
+
+    window.overviewElSalvador = () => {
+      state.focusedUnitId = null;
+      map.flyTo(COORDS.EL_SALVADOR_CENTER, 9, { duration: 1.1 });
+      showToast("Vista general de El Salvador");
+    };
+
+    window.recenterFocusedUnit = () => {
+      const units = Object.values(state.units);
+      if (state.focusedUnitId && state.units[state.focusedUnitId]) {
+        const u = state.units[state.focusedUnitId];
+        map.flyTo([u.lat, u.lng], 14, { duration: 1 });
+      } else if (units.length > 0) {
+        const first = units[0];
+        state.focusedUnitId = first.id;
+        map.flyTo([first.lat, first.lng], 13, { duration: 1 });
+      } else {
+        map.flyToBounds(L.latLngBounds([COORDS.EXCUARTEL, COORDS.COJUTEPEQUE]), { padding: [55, 55] });
+      }
+    };
+
+    window.resetNorthView = () => {
+      recenterFocusedUnit();
+      showToast("Mapa orientado al Norte");
+    };
+
+    window.toggleWazeReportMenu = () => {
+      const menu = document.getElementById('wazeReportMenu');
+      menu.classList.toggle('hidden');
+      menu.classList.toggle('flex');
+    };
+
+    window.addWazeAlert = (label, emoji) => {
+      toggleWazeReportMenu();
+      const center = map.getCenter();
+      const icon = L.divIcon({
+        className: 'waze-alert-pin',
+        html: `
+          <div class="flex flex-col items-center">
+            <div class="w-9 h-9 rounded-full bg-slate-950 border-2 border-amber-400 shadow-xl flex items-center justify-center text-base">
+              ${emoji}
+            </div>
+            <span class="mt-0.5 px-2 py-0.5 rounded-md bg-slate-950/90 text-[10px] font-bold text-amber-300 border border-amber-500/40 whitespace-nowrap">
+              ${label}
+            </span>
+          </div>
+        `,
+        iconSize: [80, 52],
+        iconAnchor: [40, 26]
+      });
+      const marker = L.marker([center.lat, center.lng], { icon }).addTo(map);
+      alertMarkers.push(marker);
+      showToast(`Alerta reportada: ${label}`);
+    };
+
+    function syncMapVehicleMarkers() {
+      if (!map) return;
+      const activeIds = new Set(Object.keys(state.units));
+
+      Object.keys(unitMarkers).forEach((id) => {
+        if (!activeIds.has(id)) {
+          map.removeLayer(unitMarkers[id]);
+          delete unitMarkers[id];
+        }
+      });
+
+      Object.values(state.units).forEach((u) => {
+        const badgeColor = u.status === 'META_EXCUARTEL'
+          ? 'bg-cyan-400 text-slate-950'
+          : u.status === 'META_COJUTEPEQUE'
+          ? 'bg-emerald-400 text-slate-950'
+          : 'bg-amber-400 text-slate-950';
+
+        const html = `
+          <div class="life360-marker">
+            <div class="life360-pulse"></div>
+            <div class="relative w-12 h-12 rounded-full border-[3px] border-cyan-400 shadow-xl overflow-hidden bg-slate-900">
+              <img src="${u.photo || DEFAULT_BUS_SVG}" class="w-full h-full object-cover" />
+            </div>
+            <div class="mt-1 px-2 py-0.5 rounded-lg ${badgeColor} font-extrabold text-[10px] shadow-md whitespace-nowrap border border-white/60">
+              ${u.team} · ${u.name} (${u.totalSeats}💺)
+            </div>
+          </div>
+        `;
+
+        const customIcon = L.divIcon({
+          className: 'life360-unit-icon',
+          html,
+          iconSize: [110, 74],
+          iconAnchor: [55, 28]
+        });
+
+        if (unitMarkers[u.id]) {
+          unitMarkers[u.id].setLatLng([u.lat, u.lng]);
+          unitMarkers[u.id].setIcon(customIcon);
+        } else {
+          const marker = L.marker([u.lat, u.lng], { icon: customIcon }).addTo(map);
+          marker.on('click', () => {
+            state.focusedUnitId = u.id;
+            map.flyTo([u.lat, u.lng], 14);
+            showToast(`Siguiendo: ${u.team} (${u.name})`);
+          });
+          unitMarkers[u.id] = marker;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. DRIVER WORKFLOW: REGISTRATION, DIRECTIONAL WAZE ROUTE, "YA EN EL 20", METAS
+    // =========================================================================
+    window.setSeatPreset = (num) => {
+      document.getElementById('drvSeats').value = num;
+      document.querySelectorAll('.seat-preset').forEach((btn) => {
+        if (parseInt(btn.textContent, 10) === num) {
+          btn.className = "seat-preset px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-xs font-bold text-cyan-300 transition";
+        } else {
+          btn.className = "seat-preset px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 hover:border-cyan-400 transition";
+        }
+      });
+    };
+
+    window.handlePhotoUpload = (event, target) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 320;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxDim) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else if (h > maxDim) {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.78);
+
+          if (target === 'drv') {
+            state.drvPhotoData = compressed;
+            const prev = document.getElementById('drvPhotoPreview');
+            prev.src = compressed;
+            prev.classList.remove('hidden');
+            document.getElementById('drvPhotoPlaceholder').classList.add('hidden');
+          } else {
+            state.admPhotoData = compressed;
+          }
+          showToast("Fotografía cargada y lista");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleDriverRegister = async (e) => {
+      e.preventDefault();
+      const team = document.getElementById('drvTeam').value.trim();
+      const name = document.getElementById('drvName').value.trim();
+      const vehicle = document.getElementById('drvVehicle').value.trim();
+      const totalSeats = parseInt(document.getElementById('drvSeats').value, 10) || 15;
+
+      const unitId = `UNIT-${Date.now()}`;
+      state.currentDriverId = unitId;
+      state.focusedUnitId = unitId;
+      document.getElementById('driverRegisterCard').classList.add('hidden');
+      document.getElementById('driverActiveConsole').classList.remove('hidden');
+
+      renderDriverConsole();
+      showToast(`Equipo ${team} listo. Elegí tu destino o tocá "Ya en el 20".`);
+    };
+
+    window.selectDriverDestination = async (direction) => {
+      const btnExToCoj = document.getElementById('btnDirExToCoj');
+      const btnCojToEx = document.getElementById('btnDirCojToEx');
+
+      if (direction === 'EX_TO_COJ') {
+        btnExToCoj.className = "py-3.5 px-4 rounded-2xl bg-cyan-500/20 border-2 border-cyan-400 text-cyan-300 font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg";
+        btnCojToEx.className = "py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-emerald-500/20 border-2 border-slate-700 text-white font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition";
+      } else {
+        btnCojToEx.className = "py-3.5 px-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 text-emerald-300 font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg";
+        btnExToCoj.className = "py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-cyan-500/20 border-2 border-slate-700 text-white font-display font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition";
+      }
+
+      await fetchAndDrawWazeRoute(direction);
+
+      let unit = state.units[state.currentDriverId] || buildDraftUnit();
+      if (unit) {
+        unit.direction = direction;
+        unit.status = 'EN_RUTA';
+        if (unit.isLive) {
+          await saveUnitRecord(unit);
+        }
+      }
+
+      switchTab('despacho');
+      if (map && state.routeGeometry.length) {
+        map.fitBounds(L.latLngBounds(state.routeGeometry), { padding: [45, 45] });
+      }
+      showToast(`🧭 Ruta más rápida trazada: ${direction === 'EX_TO_COJ' ? 'Ex-Cuartel → Cojutepeque' : 'Cojutepeque → Ex-Cuartel'}`);
+    };
+
+    window.activateLiveGps = () => {
+      const unit = state.units[state.currentDriverId] || buildDraftUnit();
+      if (!unit) return;
+
+      if (!navigator.geolocation) {
+        openGpsHelperModal("Tu navegador no soporta geolocalización GPS.");
+        return;
+      }
+
+      document.getElementById('gpsTelemetryText').textContent = "Conectando satélite GPS...";
+
+      if (state.gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(state.gpsWatchId);
+      }
+
+      state.gpsWatchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          const { latitude, longitude, speed } = pos.coords;
+          const speedKmh = speed ? Math.round(speed * 3.6) : Math.floor(Math.random() * 18 + 25);
+
+          unit.lat = latitude;
+          unit.lng = longitude;
+          unit.speedKmh = speedKmh;
+          unit.isLive = true;
+          unit.updatedAt = Date.now();
+
+          await saveUnitRecord(unit);
+          document.getElementById('gpsTelemetryText').textContent = `GPS Activo: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} · ${speedKmh} km/h`;
+          document.getElementById('btnYaEnEl20Text').textContent = "🟢 Transmitiendo 20 en Tiempo Real";
+        },
+        (err) => {
+          console.warn("Geolocation error:", err);
+          openGpsHelperModal("No se pudo obtener la señal GPS del dispositivo. Activá el permiso de ubicación o usá el Simulador de Recorrido.");
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+    };
+
+    function buildDraftUnit() {
+      if (!state.currentDriverId) return null;
+      return {
+        id: state.currentDriverId,
+        authCode: state.activeDriverCode || '',
+        team: document.getElementById('drvTeam').value.trim(),
+        name: document.getElementById('drvName').value.trim(),
+        vehicle: document.getElementById('drvVehicle').value.trim(),
+        totalSeats: parseInt(document.getElementById('drvSeats').value, 10) || 15,
+        photo: state.drvPhotoData || DEFAULT_BUS_SVG,
+        lat: COORDS.EXCUARTEL[0],
+        lng: COORDS.EXCUARTEL[1],
+        speedKmh: 0,
+        status: 'EN_RUTA',
+        direction: state.wazeDirection || 'EX_TO_COJ',
+        arrivalTimeStr: null,
+        arrivalTimestamp: null,
+        isLive: true,
+        updatedAt: Date.now()
+      };
+    }
+
+    window.startSimulatedRoute = async (direction) => {
+      stopSimulation();
+      let unit = state.units[state.currentDriverId] || buildDraftUnit();
+      if (!unit) return;
+
+      await fetchAndDrawWazeRoute(direction);
+
+      const path = direction === 'EX_TO_COJ'
+        ? [...PANAMERICANA_WAYPOINTS]
+        : [...PANAMERICANA_WAYPOINTS].reverse();
+
+      let step = 0;
+      unit.direction = direction;
+      unit.status = 'EN_RUTA';
+      unit.isLive = true;
+      unit.lat = path[0][0];
+      unit.lng = path[0][1];
+      unit.speedKmh = 48;
+      await saveUnitRecord(unit);
+
+      document.getElementById('btnStopSim').classList.remove('hidden');
+      document.getElementById('btnYaEnEl20Text').textContent = "🟢 En Ruta en Vivo (Simulación CA-1)";
+      showToast(`Iniciando recorrido ${direction === 'EX_TO_COJ' ? 'Ex-Cuartel → Cojute' : 'Cojute → Ex-Cuartel'}`);
+
+      state.simIntervalId = setInterval(async () => {
+        step++;
+        if (step >= path.length) {
+          stopSimulation();
+          const arrivedTerminal = direction === 'EX_TO_COJ' ? 'COJUTEPEQUE' : 'EXCUARTEL';
+          await markAtTerminal(arrivedTerminal);
+          return;
+        }
+        const currentUnit = state.units[state.currentDriverId];
+        if (!currentUnit) return stopSimulation();
+
+        currentUnit.lat = path[step][0];
+        currentUnit.lng = path[step][1];
+        currentUnit.speedKmh = Math.floor(Math.random() * 20 + 42);
+        currentUnit.updatedAt = Date.now();
+        await saveUnitRecord(currentUnit);
+        document.getElementById('gpsTelemetryText').textContent = `CA-1 Vivo: ${currentUnit.lat.toFixed(4)}, ${currentUnit.lng.toFixed(4)} · ${currentUnit.speedKmh} km/h`;
+      }, 2400);
+    };
+
+    window.stopSimulation = () => {
+      if (state.simIntervalId) {
+        clearInterval(state.simIntervalId);
+        state.simIntervalId = null;
+      }
+      document.getElementById('btnStopSim').classList.add('hidden');
+    };
+
+    window.markAtTerminal = async (terminal) => {
+      stopSimulation();
+      let unit = state.units[state.currentDriverId] || buildDraftUnit();
+      if (!unit) return;
+
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0]; // HH:MM:SS
+
+      if (terminal === 'EXCUARTEL') {
+        unit.lat = COORDS.EXCUARTEL[0];
+        unit.lng = COORDS.EXCUARTEL[1];
+        unit.status = 'META_EXCUARTEL';
+        unit.direction = 'EX_TO_COJ';
+        fetchAndDrawWazeRoute('EX_TO_COJ');
+      } else {
+        unit.lat = COORDS.COJUTEPEQUE[0];
+        unit.lng = COORDS.COJUTEPEQUE[1];
+        unit.status = 'META_COJUTEPEQUE';
+        unit.direction = 'COJ_TO_EX';
+        fetchAndDrawWazeRoute('COJ_TO_EX');
+      }
+
+      unit.speedKmh = 0;
+      unit.isLive = true;
+      unit.arrivalTimeStr = timeStr;
+      unit.arrivalTimestamp = now.getTime();
+      unit.updatedAt = now.getTime();
+
+      await saveUnitRecord(unit);
+      const labelText = terminal === 'EXCUARTEL' ? 'Meta en ex-cuartel' : 'Meta en cojutepeque';
+      showToast(`🏁 ${unit.team} registrado en ${labelText} (${timeStr})`);
+    };
+
+    window.closeDriverShift = async () => {
+      stopSimulation();
+      if (state.gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(state.gpsWatchId);
+        state.gpsWatchId = null;
+      }
+      if (state.currentDriverId) {
+        await removeUnitRecord(state.currentDriverId);
+        state.currentDriverId = null;
+      }
+      document.getElementById('driverActiveConsole').classList.add('hidden');
+      document.getElementById('driverRegisterCard').classList.remove('hidden');
+      document.getElementById('btnYaEnEl20Text').textContent = "Ya en el 20 (Compartir GPS en Vivo)";
+      showToast("Turno cerrado. Unidad retirada del mapa.");
+    };
+
+    // =========================================================================
+    // 7. ADMIN CODE MANAGEMENT (ROLE CODES + INDIVIDUAL DRIVER CODES)
+    // =========================================================================
+    window.handleSaveRoleCodes = async (e) => {
+      e.preventDefault();
+      const pax = document.getElementById('cfgPaxCode').value.trim().toUpperCase();
+      const disp = document.getElementById('cfgDispCode').value.trim().toUpperCase();
+      const adm = document.getElementById('cfgAdmCode').value.trim().toUpperCase();
+
+      if (!pax || !disp || !adm) return;
+      state.roleCodes = { PASAJERO: pax, DESPACHO: disp, ADMIN: adm };
+      updateLoginHints();
+
+      if (state.firebaseReady && db && state.user) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'roleCodes'), state.roleCodes);
+        } catch (err) { console.error(err); }
+      }
+      showToast("🛡️ Códigos generales de Pasajero, Despacho y Admin actualizados");
+    };
+
+    function updateLoginHints() {
+      const p = document.getElementById('hintPaxCode');
+      const d = document.getElementById('hintDispCode');
+      const a = document.getElementById('hintAdmCode');
+      if (p) p.textContent = state.roleCodes.PASAJERO;
+      if (d) d.textContent = state.roleCodes.DESPACHO;
+      if (a) a.textContent = state.roleCodes.ADMIN;
+    }
+
+    window.handleAdminSaveCode = async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('admCode').value.trim().toUpperCase();
+      const team = document.getElementById('admTeam').value.trim();
+      const name = document.getElementById('admName').value.trim();
+      const vehicle = document.getElementById('admVehicle').value.trim();
+      const seats = parseInt(document.getElementById('admSeats').value, 10) || 15;
+
+      const codeObj = {
+        code,
+        team,
+        name,
+        vehicle,
+        seats,
+        photo: state.admPhotoData || DEFAULT_BUS_SVG,
+        updatedAt: new Date().toLocaleTimeString('es-SV')
+      };
+
+      await saveCodeRecord(codeObj);
+      e.target.reset();
+      document.getElementById('admSeats').value = 15;
+      state.admPhotoData = DEFAULT_BUS_SVG;
+      showToast(`🛡️ Código ${code} asignado a ${team} (${name})`);
+    };
+
+    window.openResetConfirmModal = () => {
+      document.getElementById('resetConfirmModal').classList.remove('hidden');
+    };
+
+    window.closeResetConfirmModal = () => {
+      document.getElementById('resetConfirmModal').classList.add('hidden');
+    };
+
+    window.executeShiftReset = async () => {
+      closeResetConfirmModal();
+      stopSimulation();
+      for (const id of Object.keys(state.units)) {
+        await removeUnitRecord(id);
+      }
+      state.currentDriverId = null;
+      document.getElementById('driverActiveConsole').classList.add('hidden');
+      document.getElementById('driverRegisterCard').classList.remove('hidden');
+      showToast("Todos los turnos del mapa han sido reiniciados");
+    };
+
+    // =========================================================================
+    // 8. UI RENDERING PIPELINE
+    // =========================================================================
+    function renderAllViews() {
+      syncMapVehicleMarkers();
+      renderDispatchView();
+      renderDriverConsole();
+      renderAdminView();
+    }
+
+    function renderDispatchView() {
+      const units = Object.values(state.units);
+      document.getElementById('activeUnitsBadge').textContent = `${units.length} unidad${units.length === 1 ? '' : 'es'} en vivo`;
+      document.getElementById('liveFleetCount').textContent = units.length;
+
+      const strip = document.getElementById('life360Strip');
+      if (units.length === 0) {
+        strip.innerHTML = `
+          <div class="px-3 py-1.5 rounded-full bg-slate-950/85 border border-slate-800 text-[11px] font-semibold text-slate-400">
+            Esperando que los equipos activen su 20...
+          </div>
+        `;
+      } else {
+        strip.innerHTML = units.map((u) => `
+          <button onclick="focusUnitOnMap('${u.id}')" class="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/40 shadow-lg shrink-0 transition">
+            <img src="${u.photo || DEFAULT_BUS_SVG}" class="w-6 h-6 rounded-full object-cover border border-cyan-400" />
+            <span class="text-[11px] font-extrabold text-white">${u.team}</span>
+            <span class="text-[10px] font-bold text-cyan-400">${u.totalSeats}💺</span>
+          </button>
+        `).join('');
+      }
+
+      const exQueue = units
+        .filter((u) => u.status === 'META_EXCUARTEL')
+        .sort((a, b) => (a.arrivalTimestamp || 0) - (b.arrivalTimestamp || 0));
+
+      const cojQueue = units
+        .filter((u) => u.status === 'META_COJUTEPEQUE')
+        .sort((a, b) => (a.arrivalTimestamp || 0) - (b.arrivalTimestamp || 0));
+
+      document.getElementById('metaQueueExcuartel').innerHTML = renderMetaListHTML(exQueue, 'Ex-Cuartel');
+      document.getElementById('metaQueueCojute').innerHTML = renderMetaListHTML(cojQueue, 'Cojutepeque');
+
+      const liveList = document.getElementById('dispatchLiveList');
+      if (units.length === 0) {
+        liveList.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Ningún microbús activo en el mapa todavía.</p>`;
+      } else {
+        liveList.innerHTML = units.map((u) => {
+          const statusLabel = u.status === 'META_EXCUARTEL'
+            ? '🏁 Meta en ex-cuartel'
+            : u.status === 'META_COJUTEPEQUE'
+            ? '🏁 Meta en cojutepeque'
+            : `🛣️ En Ruta (${u.speedKmh} km/h)`;
+
+          return `
+            <div onclick="focusUnitOnMap('${u.id}')" class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 cursor-pointer transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${u.photo || DEFAULT_BUS_SVG}" class="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-white truncate">${u.team} · ${u.name}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 truncate">${u.vehicle}</p>
+                  <span class="text-[10px] font-bold text-cyan-400">${statusLabel}</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-extrabold text-xs">
+                  ${u.totalSeats} 💺
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderMetaListHTML(queue, terminalName) {
+      if (queue.length === 0) {
+        return `<div class="text-xs text-slate-500 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3 text-center">Sin unidades formadas en ${terminalName}</div>`;
+      }
+      return queue.map((u, idx) => `
+        <div onclick="focusUnitOnMap('${u.id}')" class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 cursor-pointer transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-7 h-7 rounded-xl bg-cyan-500 text-slate-950 font-display font-extrabold text-xs flex items-center justify-center shrink-0">
+              #${idx + 1}
+            </div>
+            <img src="${u.photo || DEFAULT_BUS_SVG}" class="w-9 h-9 rounded-xl object-cover shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white truncate">${u.team} · ${u.name}</div>
+              <div class="text-[10px] font-mono text-emerald-400 font-bold">Llegada: ${u.arrivalTimeStr || '--:--:--'}</div>
+            </div>
+          </div>
+          <span class="text-[11px] font-extrabold text-slate-200 bg-slate-800 px-2 py-1 rounded-lg shrink-0">
+            ${u.totalSeats}💺
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderDriverConsole() {
+      if (!state.currentDriverId) return;
+      const u = state.units[state.currentDriverId] || buildDraftUnit();
+      if (!u) return;
+
+      document.getElementById('consolePhoto').src = u.photo || DEFAULT_BUS_SVG;
+      document.getElementById('consoleTeam').textContent = u.team;
+      document.getElementById('consoleName').textContent = u.name;
+      document.getElementById('consoleVehicle').textContent = u.vehicle;
+      document.getElementById('consoleSeatsBadge').textContent = `${u.totalSeats}`;
+
+      const statusPill = document.getElementById('consoleStatusPill');
+      if (u.status === 'META_EXCUARTEL') {
+        statusPill.textContent = `🏁 Meta en ex-cuartel (${u.arrivalTimeStr})`;
+        statusPill.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300";
+      } else if (u.status === 'META_COJUTEPEQUE') {
+        statusPill.textContent = `🏁 Meta en cojutepeque (${u.arrivalTimeStr})`;
+        statusPill.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300";
+      } else if (u.isLive) {
+        statusPill.textContent = "🟢 Transmitiendo 20 en Vivo";
+        statusPill.className = "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300";
+      }
+    }
+
+    function renderAdminView() {
+      const units = Object.values(state.units);
+      const codes = Object.values(state.codes);
+
+      const totalSeats = units.reduce((acc, u) => acc + (u.totalSeats || 15), 0);
+      const inMetaCount = units.filter((u) => u.status === 'META_EXCUARTEL' || u.status === 'META_COJUTEPEQUE').length;
+
+      document.getElementById('kpiActiveUnits').textContent = units.length;
+      document.getElementById('kpiFreeSeats').textContent = totalSeats;
+      document.getElementById('kpiMetaCount').textContent = inMetaCount;
+      document.getElementById('kpiCodes').textContent = codes.length;
+
+      const cfgPax = document.getElementById('cfgPaxCode');
+      const cfgDisp = document.getElementById('cfgDispCode');
+      const cfgAdm = document.getElementById('cfgAdmCode');
+      if (cfgPax && document.activeElement !== cfgPax) cfgPax.value = state.roleCodes.PASAJERO;
+      if (cfgDisp && document.activeElement !== cfgDisp) cfgDisp.value = state.roleCodes.DESPACHO;
+      if (cfgAdm && document.activeElement !== cfgAdm) cfgAdm.value = state.roleCodes.ADMIN;
+
+      const listEl = document.getElementById('adminCodesList');
+      if (codes.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No hay códigos de motorista creados aún.</p>`;
+      } else {
+        listEl.innerHTML = codes.map((c) => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900 border border-slate-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${c.photo || DEFAULT_BUS_SVG}" class="w-10 h-10 rounded-xl object-cover shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono font-extrabold text-xs">${c.code}</span>
+                  <span class="text-xs font-extrabold text-white truncate">${c.team} · ${c.name}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 truncate">${c.vehicle} · ${c.seats} asientos</p>
+              </div>
+            </div>
+            <button onclick="prefillAdminEdit('${c.code}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 shrink-0">
+              Reasignar
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    window.prefillAdminEdit = (code) => {
+      const c = state.codes[code];
+      if (!c) return;
+      document.getElementById('admCode').value = c.code;
+      document.getElementById('admTeam').value = c.team;
+      document.getElementById('admName').value = c.name;
+      document.getElementById('admVehicle').value = c.vehicle;
+      document.getElementById('admSeats').value = c.seats;
+      showToast(`Editando código ${code}`);
+    };
+
+    window.focusUnitOnMap = (unitId) => {
+      const u = state.units[unitId];
+      if (!u || !map) return;
+      state.focusedUnitId = unitId;
+      map.flyTo([u.lat, u.lng], 14, { duration: 1 });
+    };
+
+    // =========================================================================
+    // 9. NAVIGATION, MODALS, CLOCK & TOAST NOTIFICATIONS
+    // =========================================================================
+    window.switchTab = (tabName) => {
+      document.querySelectorAll('.tab-view').forEach((sec) => sec.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 bg-cyan-500 text-slate-950 shadow-md";
+        } else {
+          btn.className = "nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white";
+        }
+      });
+
+      document.querySelectorAll('.nav-btn-mob').forEach((btn) => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "nav-btn-mob flex flex-col items-center justify-center py-1.5 rounded-xl text-cyan-400 bg-cyan-500/10";
+        } else {
+          btn.className = "nav-btn-mob flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400";
+        }
+      });
+
+      if (tabName === 'despacho' && map) {
+        setTimeout(() => map.invalidateSize(), 120);
+      }
+    };
+
+    window.openGpsHelperModal = (reason) => {
+      if (reason) document.getElementById('gpsModalReason').textContent = reason;
+      document.getElementById('gpsHelperModal').classList.remove('hidden');
+    };
+
+    window.closeGpsHelperModal = () => {
+      document.getElementById('gpsHelperModal').classList.add('hidden');
+    };
+
+    function updateSyncStatus(online, label) {
+      document.getElementById('syncText').textContent = label;
+      document.getElementById('syncDot').className = online
+        ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+        : "w-2 h-2 rounded-full bg-amber-400";
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = "pointer-events-auto bg-slate-900/95 border border-cyan-500/40 text-white text-xs font-semibold px-3.5 py-2.5 rounded-2xl shadow-2xl backdrop-blur-md transition-all transform translate-y-0";
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function startClock() {
+      const update = () => {
+        const now = new Date();
+        document.getElementById('liveClock').textContent = now.toTimeString().split(' ')[0];
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      startClock();
+      initMap();
+      updateLoginHints();
+      renderAllViews();
+      initStorage();
+    });
+  </script>
+</body>
+</html>
