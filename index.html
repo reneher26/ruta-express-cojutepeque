@@ -2095,4 +2095,69 @@
     });
   </script>
 </body>
+  <!-- Cargar Firebase (compat SDK para uso directo en GitHub Pages) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyD7GFslZbTZ-aKVGsWm30RHewVKxfTzSDo",
+    authDomain: "ruta-express-cojutepeque.firebaseapp.com",
+    databaseURL: "https://ruta-express-cojutepeque-default-rtdb.firebaseio.com",
+    projectId: "ruta-express-cojutepeque",
+    storageBucket: "ruta-express-cojutepeque.firebasestorage.app",
+    messagingSenderId: "618467486427",
+    appId: "1:618467486427:web:b2f2b2b769f445ad7cfafe",
+    measurementId: "G-D156GFC04Q"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const microbusesRef = db.ref("microbuses");
+
+  // Clave privada de administrador
+  const ADMIN_PIN = "1726";
+  const ADMIN_STORAGE_KEY = "ruta_express_admin_auth";
+
+  function esAdminAutorizado() {
+    return localStorage.getItem(ADMIN_STORAGE_KEY) === "true";
+  }
+
+  function solicitarAccesoAdmin() {
+    const clave = prompt("Ingresá la clave de administrador:");
+    if (clave === ADMIN_PIN) {
+      localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+      alert("Acceso de administrador habilitado en este dispositivo.");
+      // Aquí llamás a tu función que muestra el panel de admin
+      if (typeof mostrarPanelAdmin === "function") mostrarPanelAdmin();
+      return true;
+    }
+    alert("Clave incorrecta. Acceso restringido.");
+    return false;
+  }
+
+  // Enviar o actualizar la ubicación de un microbús en tiempo real
+  function publicarUbicacionMicrobus(unidadId, datosUnidad) {
+    if (!unidadId) return;
+    return microbusesRef.child(String(unidadId)).set({
+      unidad: String(unidadId),
+      lat: datosUnidad.lat,
+      lng: datosUnidad.lng,
+      rumbo: datosUnidad.rumbo || "",
+      estado: datosUnidad.estado || "En ruta",
+      actualizadoEn: Date.now()
+    });
+  }
+
+  // Escuchar cambios en vivo para pintar todos los microbuses en el mapa
+  function escucharMicrobusesEnVivo(onUpdate) {
+    microbusesRef.on("value", (snapshot) => {
+      const data = snapshot.val() || {};
+      const lista = Object.values(data);
+      if (typeof onUpdate === "function") {
+        onUpdate(lista);
+      }
+    });
+  }
+</script>
 </html>
