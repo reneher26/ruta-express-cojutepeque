@@ -204,9 +204,50 @@
         <button onclick="switchTab('piloto')" data-tab="piloto" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white">
           <span>🚐</span> Piloto
         </button>
-        <button onclick="switchTab('admin')" data-tab="admin" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white">
-          <span>🛡️</span> Admin
-        </button>
+      <script>
+  const CLAVE_ADMIN_PRIVADA = "1726";
+  const LLAVE_DISPOSITIVO_ADMIN = "rutaExpressAdminAutorizado_v1";
+
+  function tieneAccesoAdminAutorizado() {
+    return localStorage.getItem(LLAVE_DISPOSITIVO_ADMIN) === "true";
+  }
+
+  function solicitarClaveAdmin() {
+    if (tieneAccesoAdminAutorizado()) {
+      return true;
+    }
+
+    const ingreso = prompt("Ingresá tu clave privada de Administrador:");
+    if (ingreso === CLAVE_ADMIN_PRIVADA) {
+      localStorage.setItem(LLAVE_DISPOSITIVO_ADMIN, "true");
+      return true;
+    }
+
+    if (ingreso !== null) {
+      alert("Clave incorrecta. Acceso denegado.");
+    }
+    return false;
+  }
+
+  // Si ya tenés tu propia función switchTab en index.html,
+  // colocá este bloque al inicio de tu switchTab cuando tabName === "admin":
+  /*
+  if (tabName === "admin" && !solicitarClaveAdmin()) {
+    return;
+  }
+  */
+
+  // Si aún no tenés switchTab o querés envolverla:
+  if (typeof window.switchTab === "function") {
+    const switchTabOriginal = window.switchTab;
+    window.switchTab = function (tabName) {
+      if (tabName === "admin" && !solicitarClaveAdmin()) {
+        return;
+      }
+      return switchTabOriginal.apply(this, arguments);
+    };
+  }
+</script>
       </nav>
 
       <!-- Live Connection, Clock & Logout -->
