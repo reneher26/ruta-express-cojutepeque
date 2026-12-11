@@ -2159,5 +2159,47 @@
       }
     });
   }
+  // Puente automático para sincronizar unidades sin buscar dentro del código
+(function conectarSincronizacionAutomatica() {
+  let ultimaFirmaEnviada = "";
+
+  function extraerUnidadActual() {
+    try {
+      if (typeof state === "object" && state) {
+        const u = state.currentUnit || state.activeUnit || state.selectedUnit || {};
+        const lat = u.lat ?? state.lat ?? state.currentLat;
+        const lng = u.lng ?? state.lng ?? state.currentLng;
+        if (typeof lat === "number" && typeof lng === "number") {
+          return {
+            id: u.id || u.unidad || state.unitId || state.currentUnitId || "M-01",
+            lat: lat,
+            lng: lng,
+            rumbo: u.rumbo || u.heading || "",
+            estado: u.estado || u.status || "En ruta"
+          };
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  setInterval(() => {
+    const actual = extraerUnidadActual();
+    if (!actual) return;
+    const firma = `${actual.id}|${actual.lat.toFixed(6)}|${actual.lng.toFixed(6)}|${actual.estado}`;
+    if (firma !== ultimaFirmaEnviada && typeof publicarUbicacionMicrobus === "function") {
+      ultimaFirmaEnviada = firma;
+      publicarUbicacionMicrobus(actual.id, actual);
+    }
+  }, 2000);
+
+  if (typeof escucharMicrobusesEnVivo === "function") {
+    escucharMicrobusesEnVivo((lista) => {
+      window.microbusesEnVivo = lista;
+      document.dispatchEvent(new CustomEvent("microbuses:actualizados", { detail: lista }));
+    });
+  }
+})();
+  </script>
 </script>
 </html>
